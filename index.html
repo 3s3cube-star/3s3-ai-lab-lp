@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3S3 AIラボ会議 第1回 ｜ AIで、仕事の常識を書き換える60分</title>
+<meta name="description" content="3S3社内向けAI勉強会「ラボ会議」の第1回参加者募集。NotebookLMを使ったチャットボット作成デモで、AIの可能性を体感する60分。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #07060d;
+    --bg-2: #0d0a1f;
+    --ink: #f3f2ff;
+    --ink-dim: #b8b4d9;
+    --ink-mute: #6f6a94;
+    --accent: #7c5cff;
+    --accent-2: #22d3ee;
+    --accent-3: #ff4fa3;
+    --success: #22e39a;
+    --line: rgba(255, 255, 255, 0.08);
+    --card: rgba(255, 255, 255, 0.04);
+    --card-hi: rgba(255, 255, 255, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Noto Sans JP", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: #fff; }
+
+  /* ---------- Global Background Aurora ---------- */
+  .aurora {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(60% 50% at 15% 10%, rgba(124, 92, 255, 0.35), transparent 60%),
+      radial-gradient(50% 40% at 85% 20%, rgba(34, 211, 238, 0.25), transparent 60%),
+      radial-gradient(50% 40% at 50% 110%, rgba(255, 79, 163, 0.25), transparent 60%);
+    filter: blur(20px);
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-2%, 2%, 0) scale(1.05); }
+  }
+  .grid-bg {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.6), transparent 70%);
+    opacity: 0.6;
+  }
+
+  main, header, footer, section { position: relative; z-index: 1; }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 22px 40px;
+    backdrop-filter: blur(12px);
+    background: rgba(7, 6, 13, 0.6);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 900; font-size: 18px; letter-spacing: 0.5px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--accent-3), var(--accent));
+    position: relative;
+    animation: spin 6s linear infinite;
+  }
+  .logo-mark::after {
+    content: ""; position: absolute; inset: 4px;
+    background: var(--bg); border-radius: 5px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  header nav a {
+    color: var(--ink-dim); text-decoration: none; margin-left: 28px;
+    font-size: 14px; font-weight: 500; transition: color .2s;
+  }
+  header nav a:hover { color: var(--ink); }
+  .cta-mini {
+    padding: 10px 20px; border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    color: #fff !important; font-weight: 700;
+    margin-left: 28px !important;
+    box-shadow: 0 10px 30px rgba(124, 92, 255, 0.4);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .cta-mini:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(124, 92, 255, 0.6); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    min-height: calc(100vh - 72px);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 80px 24px 60px;
+    position: relative;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line);
+    font-size: 13px; color: var(--ink-dim); font-weight: 600;
+    margin-bottom: 28px;
+    animation: fadeUp .8s ease both;
+  }
+  .badge .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+    box-shadow: 0 0 0 4px rgba(34, 227, 154, 0.2);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(34, 227, 154, 0.2); }
+    50%      { box-shadow: 0 0 0 10px rgba(34, 227, 154, 0); }
+  }
+
+  h1.hero-title {
+    font-size: clamp(38px, 7vw, 88px);
+    font-weight: 900; line-height: 1.1; letter-spacing: -0.02em;
+    margin-bottom: 24px;
+    animation: fadeUp .8s .1s ease both;
+  }
+  h1.hero-title .grad {
+    background: linear-gradient(135deg, #a78bfa 0%, #22d3ee 50%, #ff4fa3 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-size: 200% 200%;
+    animation: gradMove 6s ease infinite;
+  }
+  @keyframes gradMove {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+  }
+  .hero-sub {
+    font-size: clamp(16px, 2vw, 20px); color: var(--ink-dim);
+    max-width: 720px; margin: 0 auto 44px;
+    animation: fadeUp .8s .2s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-actions {
+    display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp .8s .3s ease both;
+  }
+  .btn {
+    padding: 16px 32px; border-radius: 14px; border: none; cursor: pointer;
+    font-size: 15px; font-weight: 700; font-family: inherit;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 10px;
+    transition: transform .2s, box-shadow .2s, background .2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    color: #fff;
+    box-shadow: 0 20px 50px rgba(124, 92, 255, 0.45);
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 24px 60px rgba(124, 92, 255, 0.65); }
+  .btn-ghost {
+    background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { background: var(--card-hi); transform: translateY(-3px); }
+
+  .hero-meta {
+    display: flex; gap: 40px; justify-content: center; flex-wrap: wrap;
+    margin-top: 64px;
+    animation: fadeUp .8s .4s ease both;
+  }
+  .meta-item { text-align: left; }
+  .meta-item .k { font-size: 12px; color: var(--ink-mute); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+  .meta-item .v { font-size: 18px; color: var(--ink); font-weight: 700; margin-top: 4px; }
+
+  /* Floating chips */
+  .float-chips { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .chip {
+    position: absolute; padding: 8px 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line); border-radius: 12px;
+    font-size: 12px; color: var(--ink-dim); white-space: nowrap;
+    backdrop-filter: blur(8px);
+    animation: floaty 8s ease-in-out infinite;
+  }
+  .chip-1 { top: 18%; left: 8%;  animation-delay: 0s;   }
+  .chip-2 { top: 28%; right: 6%; animation-delay: 1.2s; }
+  .chip-3 { top: 62%; left: 5%;  animation-delay: 2.4s; }
+  .chip-4 { top: 72%; right: 9%; animation-delay: 3.6s; }
+  .chip-5 { top: 14%; right: 18%; animation-delay: 4.8s; }
+  .chip-6 { top: 56%; right: 20%; animation-delay: 6.0s; }
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0); opacity: 0.8; }
+    50%      { transform: translateY(-16px); opacity: 1; }
+  }
+  @media (max-width: 760px) { .float-chips { display: none; } }
+
+  /* ---------- Sections ---------- */
+  section.sec {
+    max-width: 1120px; margin: 0 auto;
+    padding: 120px 24px;
+  }
+  .sec-label {
+    display: inline-block; font-size: 12px; font-weight: 800;
+    letter-spacing: 0.2em; color: var(--accent-2); text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .sec-title {
+    font-size: clamp(28px, 4vw, 48px); font-weight: 900; line-height: 1.2;
+    letter-spacing: -0.01em; margin-bottom: 20px;
+  }
+  .sec-lead {
+    font-size: clamp(15px, 1.6vw, 18px); color: var(--ink-dim);
+    max-width: 760px; margin-bottom: 56px;
+  }
+
+  /* ---------- Problem Section ---------- */
+  .problem-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .problem-card {
+    padding: 28px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--line);
+    transition: transform .25s, background .25s;
+  }
+  .problem-card:hover { transform: translateY(-4px); background: var(--card-hi); }
+  .problem-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, rgba(124, 92, 255, 0.2), rgba(255, 79, 163, 0.2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 16px;
+  }
+  .problem-card h3 { font-size: 17px; margin-bottom: 8px; }
+  .problem-card p { color: var(--ink-dim); font-size: 14px; }
+
+  /* ---------- Demo Showcase ---------- */
+  .demo-wrap {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    margin-top: 32px;
+  }
+  @media (max-width: 880px) { .demo-wrap { grid-template-columns: 1fr; } }
+  .demo-card {
+    padding: 32px; border-radius: 24px; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(124, 92, 255, 0.08), rgba(255, 255, 255, 0.02));
+    border: 1px solid var(--line);
+  }
+  .demo-card::before {
+    content: ""; position: absolute; top: -50%; right: -30%;
+    width: 300px; height: 300px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(124, 92, 255, 0.3), transparent 70%);
+    filter: blur(20px);
+  }
+  .demo-num {
+    font-family: "Inter", sans-serif; font-weight: 900; font-size: 14px;
+    color: var(--accent-2); letter-spacing: 0.15em;
+  }
+  .demo-card h3 { font-size: 22px; margin: 8px 0 12px; position: relative; }
+  .demo-card p { color: var(--ink-dim); font-size: 14px; position: relative; }
+
+  /* Chat Mockup */
+  .chat {
+    margin-top: 20px; border-radius: 14px;
+    background: rgba(0,0,0,0.35); border: 1px solid var(--line);
+    padding: 16px; font-size: 13px; position: relative;
+  }
+  .chat-row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; }
+  .chat-avatar {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;
+  }
+  .chat-avatar.you { background: linear-gradient(135deg, #22d3ee, #7c5cff); color: #fff; }
+  .chat-avatar.ai  { background: linear-gradient(135deg, #7c5cff, #ff4fa3); color: #fff; }
+  .chat-bubble {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+    padding: 10px 14px; border-radius: 10px;
+    color: var(--ink); line-height: 1.6;
+  }
+  .chat-bubble.you { background: rgba(34, 211, 238, 0.08); border-color: rgba(34, 211, 238, 0.2); }
+  .typing span {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ink-dim); margin: 0 2px;
+    animation: typing 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typing {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30%           { opacity: 1;   transform: translateY(-3px); }
+  }
+
+  /* Source chips */
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .source-chip {
+    font-size: 11px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(124, 92, 255, 0.15); color: #c9bfff;
+    border: 1px solid rgba(124, 92, 255, 0.3);
+  }
+
+  /* ---------- Timeline ---------- */
+  .timeline {
+    position: relative; padding-left: 32px;
+  }
+  .timeline::before {
+    content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px;
+    width: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-3), transparent);
+  }
+  .tl-item { position: relative; padding-bottom: 36px; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -30px; top: 6px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg); border: 3px solid var(--accent-2);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.15);
+  }
+  .tl-time { font-size: 13px; color: var(--accent-2); font-weight: 700; letter-spacing: 0.05em; }
+  .tl-title { font-size: 18px; font-weight: 700; margin: 4px 0 6px; }
+  .tl-desc { color: var(--ink-dim); font-size: 14px; }
+
+  /* ---------- Date Picker ---------- */
+  .date-section {
+    background: linear-gradient(180deg, rgba(124, 92, 255, 0.08), rgba(0, 0, 0, 0));
+    border-radius: 32px; border: 1px solid var(--line);
+    padding: 64px 40px;
+    margin-top: 40px;
+  }
+  .date-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px; margin-top: 36px;
+  }
+  .date-card {
+    background: var(--card); border: 2px solid var(--line);
+    border-radius: 18px; padding: 24px; cursor: pointer;
+    transition: all .25s; position: relative; overflow: hidden;
+    text-align: left;
+  }
+  .date-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 50px rgba(124, 92, 255, 0.2);
+  }
+  .date-card.selected {
+    border-color: var(--accent-2);
+    background: linear-gradient(135deg, rgba(124, 92, 255, 0.15), rgba(34, 211, 238, 0.1));
+    box-shadow: 0 20px 60px rgba(124, 92, 255, 0.3);
+  }
+  .date-card.selected::after {
+    content: "✓"; position: absolute; top: 14px; right: 14px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent-2); color: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 14px;
+  }
+  .date-day {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px;
+  }
+  .date-day .dow { font-size: 14px; color: var(--ink-mute); font-weight: 700; }
+  .date-day .d {
+    font-family: "Inter", sans-serif; font-weight: 900; font-size: 34px;
+    color: var(--ink); line-height: 1;
+  }
+  .date-day .m { font-size: 15px; color: var(--ink-dim); font-weight: 600; }
+  .date-time {
+    font-family: "Inter", sans-serif; font-weight: 800; font-size: 22px;
+    background: linear-gradient(135deg, #a78bfa, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .date-duration { font-size: 12px; color: var(--ink-mute); }
+
+  .submit-row {
+    display: flex; gap: 14px; justify-content: center; align-items: center;
+    flex-wrap: wrap; margin-top: 40px;
+  }
+  #selectedCount {
+    font-size: 14px; color: var(--ink-dim);
+    padding: 10px 18px; background: var(--card); border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+  #selectedCount strong { color: var(--accent-2); }
+
+  /* ---------- FAQ ---------- */
+  .faq-list { display: flex; flex-direction: column; gap: 12px; }
+  .faq-item {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden;
+  }
+  .faq-q {
+    padding: 20px 24px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 700; font-size: 15px;
+  }
+  .faq-q::after {
+    content: "+"; font-size: 24px; color: var(--accent-2); transition: transform .2s;
+  }
+  .faq-item.open .faq-q::after { transform: rotate(45deg); }
+  .faq-a {
+    max-height: 0; overflow: hidden; transition: max-height .3s ease, padding .3s ease;
+    padding: 0 24px; color: var(--ink-dim); font-size: 14px;
+  }
+  .faq-item.open .faq-a { max-height: 240px; padding: 0 24px 20px; }
+
+  /* ---------- Footer ---------- */
+  footer {
+    text-align: center; padding: 40px 24px 60px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-mute); font-size: 13px;
+  }
+  footer .brand { color: var(--ink-dim); font-weight: 700; margin-bottom: 8px; }
+
+  /* ---------- Reveal ---------- */
+  .reveal { opacity: 0; transform: translateY(30px); transition: all .8s ease; }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 760px) {
+    header { padding: 16px 20px; }
+    header nav { display: none; }
+    .cta-mini { display: inline-flex; }
+    section.sec { padding: 80px 20px; }
+    .date-section { padding: 40px 20px; }
+    .hero-meta { gap: 24px; }
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px;
+  }
+  .modal-bg.open { display: flex; animation: fadeIn .3s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 24px; padding: 40px; max-width: 480px; width: 100%;
+    text-align: center;
+  }
+  .modal h3 { font-size: 22px; margin-bottom: 12px; }
+  .modal p { color: var(--ink-dim); margin-bottom: 20px; font-size: 14px; }
+  .modal .closer {
+    padding: 12px 28px; border-radius: 10px; border: none; cursor: pointer;
+    background: var(--card-hi); color: var(--ink); font-weight: 700; font-family: inherit;
+  }
+  .check-icon {
+    width: 64px; height: 64px; margin: 0 auto 20px;
+    border-radius: 50%; background: linear-gradient(135deg, var(--success), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"></div>
+    <span>3S3 AI Lab</span>
+  </div>
+  <nav>
+    <a href="#what">ラボ会議とは</a>
+    <a href="#demo">デモ</a>
+    <a href="#flow">当日の流れ</a>
+    <a href="#faq">FAQ</a>
+    <a href="#apply" class="cta-mini">参加申込 →</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============= HERO ============= -->
+  <section class="hero">
+    <div class="float-chips" aria-hidden="true">
+      <div class="chip chip-1">💡 補助金チャットボット</div>
+      <div class="chip chip-2">📚 会社法Q&A</div>
+      <div class="chip chip-3">🤖 顧客対応AI</div>
+      <div class="chip chip-4">📊 スプシ関数生成</div>
+      <div class="chip chip-5">🎥 英語YouTube即要約</div>
+      <div class="chip chip-6">📝 論文10本→1秒</div>
+    </div>
+
+    <span class="badge">
+      <span class="dot"></span> 3S3社内限定 ／ 第1回開催
+    </span>
+
+    <h1 class="hero-title">
+      AIで、仕事の常識を<br />
+      <span class="grad">書き換える60分。</span>
+    </h1>
+    <p class="hero-sub">
+      「こんなことまでAIにできるの？」——そう思ってもらえる時間にします。<br />
+      第1回は、<strong>NotebookLM</strong> を使った社内向けチャットボットづくりをライブで体感。<br />
+      事前準備は不要。ノートPCとZoomさえあれば、たった60分で世界が変わります。
+    </p>
+
+    <div class="hero-actions">
+      <a href="#apply" class="btn btn-primary">参加日時を選ぶ →</a>
+      <a href="#demo" class="btn btn-ghost">デモを先にのぞく</a>
+    </div>
+
+    <div class="hero-meta">
+      <div class="meta-item">
+        <div class="k">DATE</div>
+        <div class="v">5/13 または 5/15</div>
+      </div>
+      <div class="meta-item">
+        <div class="k">TIME</div>
+        <div class="v">17:00〜 / 18:00〜（60分）</div>
+      </div>
+      <div class="meta-item">
+        <div class="k">WHERE</div>
+        <div class="v">Zoom</div>
+      </div>
+      <div class="meta-item">
+        <div class="k">FEE</div>
+        <div class="v">無料 ／ 予習不要</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============= WHY / PROBLEM ============= -->
+  <section class="sec reveal" id="what">
+    <div class="sec-label">WHY NOW</div>
+    <h2 class="sec-title">"AIをちゃんと使える人" が、<br />次の3S3を作る。</h2>
+    <p class="sec-lead">
+      AIは、もうパワポ作成やチャットbotの枠を超えました。
+      膨大な資料を一晩で読み込ませ、社内ナレッジを聞けばすぐ答える相棒に変える——
+      その一歩を、みんなで一緒に踏み出すのが「ラボ会議」です。
+    </p>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="problem-icon">📖</div>
+        <h3>補助金・会社法・社内マニュアル</h3>
+        <p>分厚い資料をAIに読み込ませて、聞けばすぐ答える「専門家チャットボット」に変える。</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">🌐</div>
+        <h3>英語の論文・YouTube動画</h3>
+        <p>翻訳と要約に何時間もかけない。ソースを放り込むだけで、知見を一瞬で抽出。</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">🧩</div>
+        <h3>日々の「ちょっと面倒」</h3>
+        <p>スプレッドシート関数、文面のたたき、資料の整理——小さな工数を、まとめて削る。</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">👥</div>
+        <h3>全員が使いこなす必要はナシ</h3>
+        <p>向いている人が作り、他のメンバーは依頼する形でもOK。組織として使いこなす発想で。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============= DEMO ============= -->
+  <section class="sec reveal" id="demo">
+    <div class="sec-label">LIVE DEMO</div>
+    <h2 class="sec-title">当日お見せするデモ、<br />ちょっとだけ先出し。</h2>
+    <p class="sec-lead">
+      彅野が事前に仕込んだ「社内ナレッジ特化のチャットボット」を、その場で動かしながら解説。
+      作成過程は要点だけ。完成物と、<strong>どう業務に効くか</strong> に全振りします。
+    </p>
+
+    <div class="demo-wrap">
+      <!-- Demo 1: NotebookLM -->
+      <div class="demo-card">
+        <div class="demo-num">DEMO 01 ／ NotebookLM</div>
+        <h3>社内規程50本を、"聞けば答える人" に変える</h3>
+        <p>PDF・Web記事・YouTube——最大50個のソースをまとめて読み込み、質問一発で根拠付きの答えが返ってくる。</p>
+        <div class="sources">
+          <span class="source-chip">📄 補助金要項.pdf</span>
+          <span class="source-chip">📄 会社法抜粋.pdf</span>
+          <span class="source-chip">🎬 解説YouTube</span>
+          <span class="source-chip">🌐 公式サイト</span>
+        </div>
+        <div class="chat">
+          <div class="chat-row">
+            <div class="chat-avatar you">Q</div>
+            <div class="chat-bubble you">「IT導入補助金2025、自社は対象になる？申請締切は？」</div>
+          </div>
+          <div class="chat-row">
+            <div class="chat-avatar ai">AI</div>
+            <div class="chat-bubble">
+              対象になります[¹]。今年度の締切は <strong>6月末</strong>、必要書類は…[²]
+              <div class="sources" style="margin-top:8px;">
+                <span class="source-chip">¹ 補助金要項.pdf p.3</span>
+                <span class="source-chip">² 公式FAQ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo 2: Claude (次回予告) -->
+      <div class="demo-card">
+        <div class="demo-num">DEMO 02 ／ Claude（第2回予告）</div>
+        <h3>その場で悩みを解決してみせる。</h3>
+        <p>事前に集めた「AIで改善できそうな業務」を、Claudeで須川がライブ解決。スプレッドシート関数、長文の要約、メール下書き——目の前で片付きます。</p>
+        <div class="chat">
+          <div class="chat-row">
+            <div class="chat-avatar you">Q</div>
+            <div class="chat-bubble you">「このスプシで、A列の重複を除いた合計をB列に出したい」</div>
+          </div>
+          <div class="chat-row">
+            <div class="chat-avatar ai">AI</div>
+            <div class="chat-bubble">
+              <code style="background:rgba(0,0,0,0.4);padding:2px 8px;border-radius:6px;font-size:12px;">=SUMPRODUCT((A:A&lt;&gt;"")/COUNTIF(A:A,A:A&amp;""))</code>
+              <br />この関数で解決します。解説もどうぞ：…
+            </div>
+          </div>
+          <div class="chat-row">
+            <div class="chat-avatar ai">AI</div>
+            <div class="chat-bubble typing"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============= FLOW ============= -->
+  <section class="sec reveal" id="flow">
+    <div class="sec-label">AGENDA</div>
+    <h2 class="sec-title">当日の流れ（60分）</h2>
+    <p class="sec-lead">
+      堅苦しい勉強会ではありません。<br />
+      見て、「ほぉ〜」と思って、「うちの業務でも使える？」と聞く。それだけでOK。
+    </p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-time">0:00 — 0:05</div>
+        <div class="tl-title">オープニング ／ ラボ会議って何？</div>
+        <div class="tl-desc">趣旨の共有と、今日のゴール。「全員がAIを使う」じゃなく「組織として使いこなす」。</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">0:05 — 0:35</div>
+        <div class="tl-title">ライブデモ ／ NotebookLMで "社内の専門家" を作る</div>
+        <div class="tl-desc">補助金・会社法・顧客対応など、複数パターンのチャットボットを見せながら、使いどころを解説。</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">0:35 — 0:50</div>
+        <div class="tl-title">みんなの業務に当てはめる</div>
+        <div class="tl-desc">事前に集めた「AIで改善できそうな業務」を題材に、その場で壁打ち。自分ごと化していきます。</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">0:50 — 1:00</div>
+        <div class="tl-title">次回予告＆Q&A</div>
+        <div class="tl-desc">第2回はClaudeで、実務タスクを丸ごと片付けるデモ。興味ある方は質問タイムへ。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============= APPLY ============= -->
+  <section class="sec reveal" id="apply">
+    <div class="sec-label">APPLY</div>
+    <h2 class="sec-title">参加できる日時を選んで<br />送信するだけ。</h2>
+    <p class="sec-lead">
+      4つの候補から、都合の良い時間帯を <strong>いくつでも</strong> 選択してください。<br />
+      全体の希望を見て、本開催日を決定し、テレグラムで別途ご連絡します。
+    </p>
+
+    <div class="date-section">
+      <div class="date-grid">
+        <div class="date-card" data-id="0513-17" tabindex="0" role="button" aria-pressed="false">
+          <div class="date-day">
+            <span class="d">13</span>
+            <span class="m">May</span>
+            <span class="dow">(火)</span>
+          </div>
+          <div class="date-time">17:00 – 18:00</div>
+          <div class="date-duration">60分 ／ Zoom</div>
+        </div>
+
+        <div class="date-card" data-id="0513-18" tabindex="0" role="button" aria-pressed="false">
+          <div class="date-day">
+            <span class="d">13</span>
+            <span class="m">May</span>
+            <span class="dow">(火)</span>
+          </div>
+          <div class="date-time">18:00 – 19:00</div>
+          <div class="date-duration">60分 ／ Zoom</div>
+        </div>
+
+        <div class="date-card" data-id="0515-17" tabindex="0" role="button" aria-pressed="false">
+          <div class="date-day">
+            <span class="d">15</span>
+            <span class="m">May</span>
+            <span class="dow">(木)</span>
+          </div>
+          <div class="date-time">17:00 – 18:00</div>
+          <div class="date-duration">60分 ／ Zoom</div>
+        </div>
+
+        <div class="date-card" data-id="0515-18" tabindex="0" role="button" aria-pressed="false">
+          <div class="date-day">
+            <span class="d">15</span>
+            <span class="m">May</span>
+            <span class="dow">(木)</span>
+          </div>
+          <div class="date-time">18:00 – 19:00</div>
+          <div class="date-duration">60分 ／ Zoom</div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <div id="selectedCount">選択中：<strong>0</strong>件</div>
+        <button class="btn btn-primary" id="submitBtn" disabled style="opacity:0.5;">
+          この日時で申し込む →
+        </button>
+      </div>
+
+      <p style="text-align:center; color:var(--ink-mute); font-size:12px; margin-top:20px;">
+        ※ 送信先はラボ会議運営（彅野／荒川／須川）。テレグラムで最終案内をお送りします。
+      </p>
+    </div>
+  </section>
+
+  <!-- ============= FAQ ============= -->
+  <section class="sec reveal" id="faq">
+    <div class="sec-label">FAQ</div>
+    <h2 class="sec-title">よくある質問</h2>
+
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">AIをまったく触ったことがないのですが、大丈夫ですか？</div>
+        <div class="faq-a">大丈夫です。第1回は「AIで何ができるか」を体感してもらう回なので、予習も操作も不要。見ているだけでOKです。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">自分の業務に使えるか分かりません。参加していい？</div>
+        <div class="faq-a">むしろ歓迎です。デモを見ながら「うちでも使える？」と質問してもらうのがこの会の醍醐味。申込フォームから事前に悩みを教えていただければ、当日の題材に組み込みます。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">準備するものは？</div>
+        <div class="faq-a">ノートPCとZoomが動けばOK。当日デモはこちらの画面共有で進みます。Googleアカウントを持っていれば、NotebookLMはその場で触れます。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">第2回以降も参加したいです。</div>
+        <div class="faq-a">第1回の後、フィードバックを踏まえて第2回を設計します。継続参加したい方はお気軽にどうぞ。第2回はClaudeで実務タスクを解くデモの予定です。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">録画はありますか？</div>
+        <div class="faq-a">参加者向けに後日共有予定です（社内限定）。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">質問・相談はどこにすればいい？</div>
+        <div class="faq-a">テレグラムの社内グループ、または運営（彅野／荒川／須川）へ直接ご連絡ください。</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="brand">3S3 AI Lab ／ 第1回ラボ会議</div>
+  <div>運営：彅野 ／ 荒川 ／ 須川　　お問い合わせはテレグラムの社内グループまで</div>
+</footer>
+
+<!-- Modal: Name input (申込フォーム) -->
+<div class="modal-bg" id="formModal">
+  <div class="modal" style="text-align:left; max-width:520px;">
+    <div style="text-align:center;">
+      <div class="check-icon" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">📝</div>
+      <h3 style="text-align:center;">あと少しで申込完了！</h3>
+      <p style="text-align:center;">お名前を入力して送信してください。<br />選択日時とあわせて運営に届きます。</p>
+    </div>
+
+    <div style="margin-top: 24px;">
+      <div style="font-size: 12px; color: var(--ink-mute); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">選択中の日時</div>
+      <div id="pickPreview" style="background: rgba(124, 92, 255, 0.08); border: 1px solid rgba(124, 92, 255, 0.25); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #c9bfff; line-height: 1.9;"></div>
+    </div>
+
+    <div style="margin-top: 20px;">
+      <label for="nameInput" style="display:block; font-size: 12px; color: var(--ink-mute); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">お名前 <span style="color: var(--accent-3);">*</span></label>
+      <input type="text" id="nameInput" placeholder="例：山田 太郎" autocomplete="name"
+        style="width: 100%; padding: 14px 16px; border-radius: 12px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); color: var(--ink); font-size: 15px; font-family: inherit; outline: none; transition: border-color .2s;" />
+    </div>
+
+    <div style="margin-top: 16px;">
+      <label for="memoInput" style="display:block; font-size: 12px; color: var(--ink-mute); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">事前に聞いてみたいこと（任意）</label>
+      <textarea id="memoInput" rows="3" placeholder="AIで改善できそうな自分の業務、質問など自由に"
+        style="width: 100%; padding: 14px 16px; border-radius: 12px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); color: var(--ink); font-size: 14px; font-family: inherit; outline: none; resize: vertical;"></textarea>
+    </div>
+
+    <div id="formError" style="display:none; margin-top: 14px; padding: 10px 14px; background: rgba(255, 79, 163, 0.1); border: 1px solid rgba(255, 79, 163, 0.3); border-radius: 10px; color: #ffb0d3; font-size: 13px;"></div>
+
+    <div style="display:flex; gap: 12px; margin-top: 24px;">
+      <button class="btn btn-ghost" style="flex:1; justify-content:center;" onclick="closeModal('formModal')">戻る</button>
+      <button class="btn btn-primary" style="flex:2; justify-content:center;" id="sendBtn" onclick="submitApplication()">
+        <span id="sendLabel">この内容で申し込む →</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Success -->
+<div class="modal-bg" id="successModal">
+  <div class="modal">
+    <div class="check-icon">✓</div>
+    <h3>申込み、受け付けました！</h3>
+    <p id="modalMsg">選択いただいた日時を運営で集計し、開催日確定後に<br />テレグラムでご連絡します。当日お会いしましょう。</p>
+    <button class="closer" onclick="closeModal('successModal')">閉じる</button>
+  </div>
+</div>
+
+<script>
+  // ---------- Date Picker ----------
+  const cards = document.querySelectorAll('.date-card');
+  const countEl = document.querySelector('#selectedCount strong');
+  const submitBtn = document.getElementById('submitBtn');
+  const selected = new Set();
+
+  function refreshSubmit() {
+    countEl.textContent = selected.size;
+    if (selected.size > 0) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+    } else {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+    }
+  }
+  cards.forEach(c => {
+    const toggle = () => {
+      const id = c.dataset.id;
+      if (selected.has(id)) { selected.delete(id); c.classList.remove('selected'); c.setAttribute('aria-pressed','false'); }
+      else                   { selected.add(id);    c.classList.add('selected');    c.setAttribute('aria-pressed','true'); }
+      refreshSubmit();
+    };
+    c.addEventListener('click', toggle);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+
+  const labels = {
+    '0513-17': '5/13(火) 17:00〜18:00',
+    '0513-18': '5/13(火) 18:00〜19:00',
+    '0515-17': '5/15(木) 17:00〜18:00',
+    '0515-18': '5/15(木) 18:00〜19:00',
+  };
+
+  // Step 1: 日時選択 → 名前入力モーダルを開く
+  submitBtn.addEventListener('click', () => {
+    if (selected.size === 0) return;
+    const picks = Array.from(selected).map(id => '・' + labels[id]).join('<br>');
+    document.getElementById('pickPreview').innerHTML = picks;
+    document.getElementById('formError').style.display = 'none';
+    document.getElementById('formModal').classList.add('open');
+    setTimeout(() => document.getElementById('nameInput').focus(), 100);
+  });
+
+  // Step 2: 申込ボタン → FormSubmit.co 経由でメール通知
+  async function submitApplication() {
+    const name = document.getElementById('nameInput').value.trim();
+    const memo = document.getElementById('memoInput').value.trim();
+    const errBox = document.getElementById('formError');
+    const sendBtn = document.getElementById('sendBtn');
+    const sendLabel = document.getElementById('sendLabel');
+
+    if (!name) {
+      errBox.textContent = 'お名前をご入力ください。';
+      errBox.style.display = 'block';
+      document.getElementById('nameInput').focus();
+      return;
+    }
+
+    const picks = Array.from(selected).map(id => labels[id]);
+    const payload = {
+      お名前: name,
+      希望日時: picks.join(' / '),
+      希望日時_件数: picks.length,
+      事前質問: memo || '（なし）',
+      申込日時: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),
+      _subject: `【3S3 AIラボ会議 第1回】${name}さんから申込み（${picks.length}件）`,
+      _template: 'table',
+      _captcha: 'false',
+    };
+
+    sendBtn.disabled = true;
+    sendBtn.style.opacity = '0.6';
+    sendLabel.textContent = '送信中...';
+    errBox.style.display = 'none';
+
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/3s3.cube@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      const ok = json && (json.success === 'true' || json.success === true);
+      if (!res.ok || !ok) throw new Error(json.message || '送信エラー');
+
+      // 成功：入力内容クリア、モーダル差し替え
+      closeModal('formModal');
+      document.getElementById('modalMsg').innerHTML =
+        name + ' さん、ありがとうございます！<br />' +
+        'お選びいただいた <strong style="color:#a78bfa;">' + picks.length + '件</strong> の日時を運営で集計し、<br />' +
+        '開催日確定後にテレグラムでご連絡します。';
+      document.getElementById('successModal').classList.add('open');
+      document.getElementById('nameInput').value = '';
+      document.getElementById('memoInput').value = '';
+      selected.clear();
+      cards.forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-pressed','false'); });
+      refreshSubmit();
+    } catch (e) {
+      errBox.innerHTML = '送信に失敗しました。少し時間をおいて再度お試しください。<br />繰り返し失敗する場合は、運営にテレグラムで直接ご連絡ください。';
+      errBox.style.display = 'block';
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.style.opacity = '1';
+      sendLabel.textContent = 'この内容で申し込む →';
+    }
+  }
+  window.submitApplication = submitApplication;
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  window.closeModal = closeModal;
+  ['formModal','successModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', e => {
+      if (e.target.id === id) closeModal(id);
+    });
+  });
+
+  // 入力欄フォーカスの見た目
+  ['nameInput','memoInput'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('focus', () => el.style.borderColor = 'var(--accent-2)');
+    el.addEventListener('blur',  () => el.style.borderColor = 'var(--line)');
+  });
+
+  // ---------- FAQ ----------
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.querySelector('.faq-q').addEventListener('click', () => {
+      item.classList.toggle('open');
+    });
+  });
+
+  // ---------- Reveal on scroll ----------
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
