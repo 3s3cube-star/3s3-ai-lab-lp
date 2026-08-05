@@ -4,7 +4,7 @@
 
 - Project: ラボ会議
 - Organization: 3S3
-- Workspace path: C:\Users\shinh\OneDrive\デスクトップ\AI\プロジェクト\3S3\ラボ会議
+- Workspace path: C:\Users\shinh\Desktop\AI\プロジェクト\3S3\ラボ会議
 
 ## Purpose
 
